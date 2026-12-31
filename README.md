@@ -1,21 +1,21 @@
 # DiskWatch
 
-Dashboard Docker untuk memantau disk lokal dan USB pada Debian 13. Tampilkan kapasitas, penggunaan filesystem yang terpasang, status SMART, suhu, peringatan, dan grafik riwayat suhu.
+A Docker-based dashboard for monitoring local and USB disks on Debian 13. It displays capacity, mounted filesystem usage, SMART health, temperature, alerts, and temperature history.
 
-## Arsitektur
+## Architecture
 
-Pengumpul Python berjalan di host melalui timer systemd setiap menit. Pengumpul membaca `lsblk`, `smartctl`, dan statistik filesystem, lalu menulis snapshot JSON secara atomik. Container membaca snapshot melalui mount read-only dan menyimpan riwayat SQLite di `data/history`. Container tidak memerlukan akses langsung ke disk. Pengumpul berjalan sebagai root agar dapat membaca SMART.
+A Python collector runs on the host every minute using a systemd timer. It reads `lsblk`, `smartctl`, and filesystem statistics, then writes a JSON snapshot atomically. The container reads the snapshot through a read-only mount and stores SQLite history in `data/history`. The container does not need direct disk access. The collector runs as root to read SMART data.
 
-## Instalasi Debian 13
+## Debian 13 installation
 
-Siapkan Docker Engine dan plugin Docker Compose pada server. Pasang dependensi pengumpul:
+Install Docker Engine and the Docker Compose plugin on the server. Install the collector dependencies:
 
 ```sh
 sudo apt update
 sudo apt install python3 util-linux smartmontools git
 ```
 
-Clone repositori ini ke folder lokal pilihan Anda, misalnya `~/disk_mgmt`:
+Clone the repository into a local folder of your choice, such as `~/disk_mgmt`:
 
 ```sh
 git clone https://github.com/xtrymind/disk_mgmt.git
@@ -24,28 +24,28 @@ bash deploy/install.sh
 sudo docker compose up -d --build
 ```
 
-Folder proyek boleh berada di lokasi lokal mana pun. Skrip instalasi memakai lokasi absolut folder tersebut untuk layanan systemd dan membuat `data/collector` serta `data/history` di dalamnya. Skrip memasang definisi layanan dan timer di `/etc/systemd/system`. Jika folder proyek dipindahkan, jalankan ulang skrip instalasi dari lokasi baru.
+The project can reside in any local folder. The installer uses its absolute path for the systemd service and creates `data/collector` and `data/history` inside it. It installs the service and timer definitions in `/etc/systemd/system`. If you move the project, rerun the installer from its new location.
 
-Buka `http://127.0.0.1:8092` di server. Dari PC pada jaringan yang sama, buka `http://IP_SERVER:8092`, misalnya `http://192.168.1.50:8092` jika itu alamat server Anda. Port 8092 dipublikasikan pada semua antarmuka host. Dashboard tidak memiliki autentikasi bawaan, sehingga gunakan hanya pada jaringan tepercaya dan hindari akses dari internet.
+Open `http://127.0.0.1:8092` on the server. From a PC on the same network, open `http://SERVER_IP:8092`, for example `http://192.168.1.50:8092` if that is the server's address. Port 8092 is published on all host interfaces. The dashboard has no built-in authentication, so use it only on a trusted network and avoid internet exposure.
 
-Jika tidak dapat dibuka dari PC, pastikan alamat IP server benar, PC dapat menjangkau server, dan container berjalan dengan `sudo docker compose ps`. Periksa juga apakah port 8092 dapat dijangkau dari jaringan PC.
+If the dashboard is not accessible from the PC, verify the server IP, that the PC can reach the server, and that the container is running with `sudo docker compose ps`. Also check whether port 8092 is reachable from the PC's network.
 
-Setelah memperbarui kode, bangun ulang container dengan `sudo docker compose up -d --build`.
+After updating the code, rebuild the container with `sudo docker compose up -d --build`.
 
-## Pengaturan
+## Configuration
 
-Ubah variabel di `compose.yaml` lalu jalankan `sudo docker compose up -d`.
+Edit the variables in `compose.yaml`, then run `sudo docker compose up -d`.
 
-| Variabel | Bawaan | Keterangan |
+| Variable | Default | Description |
 | --- | --- | --- |
-| TEMP_LIMIT | 55 | Ambang suhu dalam °C |
-| USAGE_LIMIT | 90 | Ambang penggunaan filesystem dalam persen |
-| STALE_SECONDS | 180 | Batas usia snapshot sebelum peringatan |
-| RETENTION_DAYS | 30 | Lama penyimpanan snapshot |
+| TEMP_LIMIT | 55 | Temperature threshold in °C |
+| USAGE_LIMIT | 90 | Filesystem usage threshold in percent |
+| STALE_SECONDS | 180 | Maximum snapshot age before an alert |
+| RETENTION_DAYS | 30 | Snapshot retention period |
 
-Grafik mengambil maksimal 1.440 snapshot terakhir. Identitas grafik menggunakan nama perangkat seperti `/dev/sdb`, yang dapat berubah saat USB dicabut atau server dinyalakan ulang. Peringatan ditampilkan di dashboard, tanpa pengiriman notifikasi eksternal.
+The chart retrieves up to the last 1,440 snapshots. Charts use device names such as `/dev/sdb`, which can change when USB disks are unplugged or the server reboots. Alerts appear on the dashboard. External notifications are not sent.
 
-## Pemeriksaan dan pemecahan masalah
+## Checks and troubleshooting
 
 ```sh
 sudo systemctl status diskwatch-collect.timer
@@ -55,18 +55,18 @@ sudo docker compose logs --tail=50
 sudo smartctl --scan
 ```
 
-Sebagian adaptor USB tidak meneruskan SMART. Dashboard menampilkan data yang tersedia dan menandai SMART yang tidak tersedia. Dukungan bergantung pada bridge USB dan tipe disk. Pengumpul menggunakan `--nocheck=standby` untuk menghindari membangunkan disk yang melaporkan mode standby. Kapasitas filesystem hanya tersedia untuk mount aktif yang dapat dibaca host. Disk tanpa mount tetap tercantum.
+Some USB adapters do not pass through SMART data. The dashboard displays available data and marks unavailable SMART data accordingly. Support depends on the USB bridge and disk type. The collector uses `--nocheck=standby` to avoid waking disks that report standby mode. Filesystem capacity is available only for active mounts readable by the host. Unmounted disks are still listed.
 
-Dashboard menampilkan alasan peringatan dari status keluar SMART dan atribut yang melaporkan kegagalan. Log kesalahan atau self-test dapat berisi catatan lama meskipun status kesehatan saat ini lulus. Untuk melihat rincian asli pada disk tertentu, jalankan `sudo smartctl -a /dev/sdb` di host dengan nama perangkat yang sesuai.
+The dashboard displays warning reasons from the SMART exit status and attributes reporting failures. Error or self-test logs may contain old records even when current health passes. To inspect the original details for a disk, run `sudo smartctl -a /dev/sdb` on the host using the appropriate device name.
 
-Setelah menarik pembaruan, jalankan `sudo systemctl start diskwatch-collect.service` dan `sudo docker compose up -d --build` dari folder proyek untuk memperbarui snapshot dan dashboard.
+After pulling updates, run `sudo systemctl start diskwatch-collect.service` and `sudo docker compose up -d --build` from the project folder to refresh the snapshot and dashboard.
 
-Untuk menghentikan dashboard gunakan `sudo docker compose down`. Untuk menghentikan pengumpulan gunakan `sudo systemctl disable --now diskwatch-collect.timer`. Riwayat tetap tersimpan di `data/history` saat Compose dihentikan.
+To stop the dashboard, use `sudo docker compose down`. To stop collection, use `sudo systemctl disable --now diskwatch-collect.timer`. History remains in `data/history` when Compose stops.
 
-## Pengembangan
+## Development
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Pengujian unit tidak memerlukan disk Linux atau Docker. Pengujian SMART nyata memerlukan server dan adaptor yang mendukungnya.
+Unit tests do not require Linux disks or Docker. Testing actual SMART data requires a server and a compatible adapter.

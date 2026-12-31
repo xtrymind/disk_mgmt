@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,12 +9,12 @@
 </head>
 <body>
   <main>
-    <header><div><p class="eyebrow">MONITOR SERVER</p><h1>DiskWatch</h1></div><button id="refresh">Perbarui</button></header>
-    <p id="updated" class="muted" aria-live="polite">Memuat data…</p>
+    <header><div><p class="eyebrow">SERVER MONITOR</p><h1>DiskWatch</h1></div><button id="refresh">Refresh</button></header>
+    <p id="updated" class="muted" aria-live="polite">Loading data…</p>
     <section id="alerts" aria-live="polite"></section>
     <section id="disks" class="grid"></section>
-    <section class="panel"><h2>Riwayat suhu</h2><p class="muted">Hingga 1.440 sampel terakhir. Disk dipilih berdasarkan nama perangkat.</p>
-      <select id="disk-select" aria-label="Pilih disk"></select><canvas id="chart" width="900" height="240"></canvas>
+    <section class="panel"><h2>Temperature history</h2><p class="muted">Up to the last 1,440 samples. Disks are selected by device name.</p>
+      <select id="disk-select" aria-label="Select disk"></select><canvas id="chart" width="900" height="240"></canvas>
       <p id="chart-note" class="muted"></p>
     </section>
   </main>

@@ -42,26 +42,26 @@ def ingest():
 def alerts(data, now=None):
     now = time.time() if now is None else now
     if not data:
-        return [{"level": "warning", "message": "Snapshot host belum tersedia."}]
+        return [{"level": "warning", "message": "The host snapshot is not available yet."}]
     result = []
     if now - data["timestamp"] > STALE_SECONDS:
-        result.append({"level": "warning", "message": "Data host sudah kedaluwarsa."})
+        result.append({"level": "warning", "message": "Host data is stale."})
     for disk in data["disks"]:
         name = disk.get("path", "Disk")
         smart = disk.get("smart") or {}
         reasons = " ".join(smart.get("reasons") or [])
         if smart.get("passed") is False:
-            result.append({"level": "critical", "message": f"{name}: SMART gagal. {reasons}".strip()})
+            result.append({"level": "critical", "message": f"{name}: SMART failed. {reasons}".strip()})
         elif smart.get("warning"):
-            detail = reasons or "Rincian belum tersedia. Perbarui pengumpul host atau periksa keluaran smartctl."
+            detail = reasons or "Details are unavailable. Update the host collector or check smartctl output."
             result.append({"level": "warning", "message": f"{name}: {detail}"})
         temp = smart.get("temperature_c")
         if isinstance(temp, (int, float)) and temp >= TEMP_LIMIT:
-            result.append({"level": "warning", "message": f"{name}: suhu {temp} °C."})
+            result.append({"level": "warning", "message": f"{name}: temperature {temp} °C."})
         for mount in disk.get("mounts", []):
             total = mount.get("total_bytes", 0)
             if total and mount.get("used_bytes", 0) / total * 100 >= USAGE_LIMIT:
-                result.append({"level": "warning", "message": f"{mount['mount']}: penggunaan ruang tinggi."})
+                result.append({"level": "warning", "message": f"{mount['mount']}: high disk usage."})
     return result
 
 

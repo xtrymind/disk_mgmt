@@ -16,13 +16,13 @@ const size = n => {
 function card(disk) {
   const el = node("article", undefined, "card");
   el.append(node("span", disk.transport || "disk", "badge"),
-    node("h3", disk.path), node("p", disk.model || "Model tidak tersedia", "muted"));
+    node("h3", disk.path), node("p", disk.model || "Model unavailable", "muted"));
   const smart = disk.smart || {};
   const metrics = node("div", undefined, "metrics");
   for (const [label, value] of [
-    ["Kapasitas", size(disk.size_bytes)],
-    ["SMART", smart.passed === true ? "Lulus" : smart.passed === false ? "Gagal" : smart.state === "standby" ? "Standby" : "Tak tersedia"],
-    ["Suhu", smart.temperature_c == null ? "—" : smart.temperature_c + " °C"]
+    ["Capacity", size(disk.size_bytes)],
+    ["SMART", smart.passed === true ? "Passed" : smart.passed === false ? "Failed" : smart.state === "standby" ? "Standby" : "Unavailable"],
+    ["Temperature", smart.temperature_c == null ? "—" : smart.temperature_c + " °C"]
   ]) {
     const item = node("div", undefined, "muted");
     item.append(node("strong", value), node("span", label));
@@ -32,7 +32,7 @@ function card(disk) {
   if ((smart.reasons || []).length) {
     const details = node("ul", undefined, "muted");
     for (const reason of smart.reasons) details.append(node("li", reason));
-    el.append(node("p", "Rincian SMART", "muted"), details);
+    el.append(node("p", "SMART details", "muted"), details);
   }
   if (disk.serial) el.append(node("p", "Serial: " + disk.serial, "muted"));
   for (const mount of disk.mounts || []) {
@@ -48,7 +48,7 @@ function card(disk) {
     }
     el.append(row);
   }
-  if (!(disk.mounts || []).length) el.append(node("p", "Tidak ada mount aktif.", "muted"));
+  if (!(disk.mounts || []).length) el.append(node("p", "No active mounts.", "muted"));
   return el;
 }
 function chart() {
@@ -57,7 +57,7 @@ function chart() {
   const points = samples.map(s => [s.timestamp, s.disks.find(d => d.path === path)?.smart?.temperature_c])
     .filter(p => typeof p[1] === "number");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  $("chart-note").textContent = points.length ? points.length + " sampel suhu tersedia." : "Belum ada riwayat suhu untuk disk ini.";
+  $("chart-note").textContent = points.length ? points.length + " temperature samples available." : "No temperature history for this disk yet.";
   if (!points.length) return;
   const lo = Math.min(20, ...points.map(p => p[1])), hi = Math.max(60, ...points.map(p => p[1]));
   const x = t => 45 + (t - points[0][0]) / Math.max(1, points.at(-1)[0] - points[0][0]) * 835;
@@ -82,7 +82,7 @@ async function refresh() {
       return response.json();
     }));
     const snap = status.snapshot;
-    $("updated").textContent = snap ? "Snapshot host: " + new Date(snap.timestamp * 1000).toLocaleString("id-ID") : "Menunggu snapshot host.";
+    $("updated").textContent = snap ? "Host snapshot: " + new Date(snap.timestamp * 1000).toLocaleString("en-GB") : "Waiting for host snapshot.";
     $("alerts").replaceChildren(...status.alerts.map(a => node("p", a.message, a.level === "critical" ? "critical" : "warn")));
     $("disks").replaceChildren(...(snap?.disks || []).map(card));
     const select = $("disk-select"), previous = select.value;
@@ -91,7 +91,7 @@ async function refresh() {
     }));
     if ([...select.options].some(o => o.value === previous)) select.value = previous;
     samples = hist; chart();
-  } catch (err) { $("updated").textContent = "Gagal memuat data: " + err.message; }
+  } catch (err) { $("updated").textContent = "Failed to load data: " + err.message; }
 }
 $("refresh").addEventListener("click", refresh);
 $("disk-select").addEventListener("change", chart);

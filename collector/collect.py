@@ -28,23 +28,23 @@ def smart_summary(data, code):
     hours = data.get("power_on_time", {}).get("hours")
     reasons = []
     for bit, description in {
-        3: "Status kesehatan SMART menyatakan gagal.",
-        4: "Atribut prefail saat ini mencapai atau melewati ambang kegagalan.",
-        5: "Atribut pernah mencapai ambang kegagalan sebelumnya.",
-        6: "Log kesalahan perangkat berisi catatan kesalahan.",
-        7: "Log self-test berisi catatan kegagalan.",
+        3: "SMART health status reports failure.",
+        4: "A prefail attribute is currently at or below its failure threshold.",
+        5: "An attribute previously reached its failure threshold.",
+        6: "The device error log contains error records.",
+        7: "The self-test log contains failure records.",
     }.items():
         if code & (1 << bit):
             reasons.append(description)
     for attr in data.get("ata_smart_attributes", {}).get("table", []):
         failed = attr.get("when_failed")
         if failed in ("now", "past"):
-            reasons.append(f"Atribut {attr.get('name', attr.get('id'))}: "
-                           f"{'gagal saat ini' if failed == 'now' else 'pernah gagal'} "
-                           f"(nilai {attr.get('value')}, ambang {attr.get('thresh')}).")
+            reasons.append(f"Attribute {attr.get('name', attr.get('id'))}: "
+                           f"{'failing now' if failed == 'now' else 'failed previously'} "
+                           f"(value {attr.get('value')}, threshold {attr.get('thresh')}).")
     nvme_warning = data.get("nvme_smart_health_information_log", {}).get("critical_warning")
     if nvme_warning:
-        reasons.append(f"NVMe melaporkan critical_warning={nvme_warning}.")
+        reasons.append(f"NVMe reports critical_warning={nvme_warning}.")
     return {
         "state": "standby" if sleeping else "available" if status is not None else "unavailable",
         "passed": status,

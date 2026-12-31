@@ -37,7 +37,7 @@ class DiskWatchTests(unittest.TestCase):
         self.assertEqual(smart["exit_status"], 96)
         self.assertEqual(len(smart["reasons"]), 3)
         alert = server.alerts({"timestamp": 100, "disks": [{"path": "/dev/sdb", "smart": smart}]}, now=100)
-        self.assertIn("Log kesalahan", alert[0]["message"])
+        self.assertIn("device error log", alert[0]["message"])
         self.assertIn("Example", alert[0]["message"])
 
     def test_alerts(self):

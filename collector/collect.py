@@ -95,6 +95,6 @@ def write_snapshot(path, snapshot):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path("/var/lib/diskwatch/collector/snapshot.json"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "data/collector/snapshot.json")
     args = parser.parse_args()
     write_snapshot(args.output, collect())

@@ -4,7 +4,7 @@ Dashboard Docker untuk memantau disk lokal dan USB pada Debian 13. Tampilkan kap
 
 ## Arsitektur
 
-Pengumpul Python berjalan di host melalui timer systemd setiap menit. Pengumpul membaca `lsblk`, `smartctl`, dan statistik filesystem, lalu menulis snapshot JSON secara atomik. Container membaca snapshot melalui mount read-only dan menyimpan riwayat di volume SQLite. Container tidak memerlukan akses langsung ke disk. Pengumpul berjalan sebagai root agar dapat membaca SMART.
+Pengumpul Python berjalan di host melalui timer systemd setiap menit. Pengumpul membaca `lsblk`, `smartctl`, dan statistik filesystem, lalu menulis snapshot JSON secara atomik. Container membaca snapshot melalui mount read-only dan menyimpan riwayat SQLite di `data/history`. Container tidak memerlukan akses langsung ke disk. Pengumpul berjalan sebagai root agar dapat membaca SMART.
 
 ## Instalasi Debian 13
 
@@ -15,18 +15,16 @@ sudo apt update
 sudo apt install python3 util-linux smartmontools git
 ```
 
-Clone repositori ini ke `/opt/diskwatch`:
+Clone repositori ini ke folder lokal pilihan Anda, misalnya `~/disk_mgmt`:
 
 ```sh
-sudo git clone https://github.com/xtrymind/disk_mgmt.git /opt/diskwatch
-cd /opt/diskwatch
-sudo install -d -m 0755 /var/lib/diskwatch/collector
-sudo install -m 0644 deploy/diskwatch-collect.service deploy/diskwatch-collect.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now diskwatch-collect.timer
-sudo systemctl start diskwatch-collect.service
+git clone https://github.com/xtrymind/disk_mgmt.git
+cd disk_mgmt
+bash deploy/install.sh
 sudo docker compose up -d --build
 ```
+
+Folder proyek boleh berada di lokasi lokal mana pun. Skrip instalasi memakai lokasi absolut folder tersebut untuk layanan systemd dan membuat `data/collector` serta `data/history` di dalamnya. Skrip memasang definisi layanan dan timer di `/etc/systemd/system`. Jika folder proyek dipindahkan, jalankan ulang skrip instalasi dari lokasi baru.
 
 Buka `http://127.0.0.1:8080` di server. Untuk melihat dari komputer lain, gunakan SSH port forwarding yang sudah tersedia, misalnya `ssh -L 8080:127.0.0.1:8080 user@server`, lalu buka alamat tersebut di komputer Anda. Dashboard tidak memiliki autentikasi bawaan. Port bawaan hanya terikat ke loopback host.
 
@@ -48,14 +46,14 @@ Grafik mengambil maksimal 1.440 snapshot terakhir. Identitas grafik menggunakan 
 ```sh
 sudo systemctl status diskwatch-collect.timer
 sudo journalctl -u diskwatch-collect.service -n 50
-sudo cat /var/lib/diskwatch/collector/snapshot.json
+sudo cat data/collector/snapshot.json
 sudo docker compose logs --tail=50
 sudo smartctl --scan
 ```
 
 Sebagian adaptor USB tidak meneruskan SMART. Dashboard menampilkan data yang tersedia dan menandai SMART yang tidak tersedia. Dukungan bergantung pada bridge USB dan tipe disk. Pengumpul menggunakan `--nocheck=standby` untuk menghindari membangunkan disk yang melaporkan mode standby. Kapasitas filesystem hanya tersedia untuk mount aktif yang dapat dibaca host. Disk tanpa mount tetap tercantum.
 
-Untuk menghentikan dashboard gunakan `sudo docker compose down`. Untuk menghentikan pengumpulan gunakan `sudo systemctl disable --now diskwatch-collect.timer`. Volume riwayat tetap tersimpan saat Compose dihentikan.
+Untuk menghentikan dashboard gunakan `sudo docker compose down`. Untuk menghentikan pengumpulan gunakan `sudo systemctl disable --now diskwatch-collect.timer`. Riwayat tetap tersimpan di `data/history` saat Compose dihentikan.
 
 ## Pengembangan
 

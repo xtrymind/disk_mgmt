@@ -49,10 +49,12 @@ def alerts(data, now=None):
     for disk in data["disks"]:
         name = disk.get("path", "Disk")
         smart = disk.get("smart") or {}
+        reasons = " ".join(smart.get("reasons") or [])
         if smart.get("passed") is False:
-            result.append({"level": "critical", "message": f"{name}: SMART gagal."})
+            result.append({"level": "critical", "message": f"{name}: SMART gagal. {reasons}".strip()})
         elif smart.get("warning"):
-            result.append({"level": "warning", "message": f"{name}: SMART melaporkan peringatan."})
+            detail = reasons or "Rincian belum tersedia. Perbarui pengumpul host atau periksa keluaran smartctl."
+            result.append({"level": "warning", "message": f"{name}: {detail}"})
         temp = smart.get("temperature_c")
         if isinstance(temp, (int, float)) and temp >= TEMP_LIMIT:
             result.append({"level": "warning", "message": f"{name}: suhu {temp} °C."})

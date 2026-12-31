@@ -29,6 +29,11 @@ function card(disk) {
     metrics.append(item);
   }
   el.append(metrics);
+  if ((smart.reasons || []).length) {
+    const details = node("ul", undefined, "muted");
+    for (const reason of smart.reasons) details.append(node("li", reason));
+    el.append(node("p", "Rincian SMART", "muted"), details);
+  }
   if (disk.serial) el.append(node("p", "Serial: " + disk.serial, "muted"));
   for (const mount of disk.mounts || []) {
     const row = node("div", undefined, "mount");

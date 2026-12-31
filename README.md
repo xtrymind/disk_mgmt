@@ -57,6 +57,10 @@ sudo smartctl --scan
 
 Sebagian adaptor USB tidak meneruskan SMART. Dashboard menampilkan data yang tersedia dan menandai SMART yang tidak tersedia. Dukungan bergantung pada bridge USB dan tipe disk. Pengumpul menggunakan `--nocheck=standby` untuk menghindari membangunkan disk yang melaporkan mode standby. Kapasitas filesystem hanya tersedia untuk mount aktif yang dapat dibaca host. Disk tanpa mount tetap tercantum.
 
+Dashboard menampilkan alasan peringatan dari status keluar SMART dan atribut yang melaporkan kegagalan. Log kesalahan atau self-test dapat berisi catatan lama meskipun status kesehatan saat ini lulus. Untuk melihat rincian asli pada disk tertentu, jalankan `sudo smartctl -a /dev/sdb` di host dengan nama perangkat yang sesuai.
+
+Setelah menarik pembaruan, jalankan `sudo systemctl start diskwatch-collect.service` dan `sudo docker compose up -d --build` dari folder proyek untuk memperbarui snapshot dan dashboard.
+
 Untuk menghentikan dashboard gunakan `sudo docker compose down`. Untuk menghentikan pengumpulan gunakan `sudo systemctl disable --now diskwatch-collect.timer`. Riwayat tetap tersimpan di `data/history` saat Compose dihentikan.
 
 ## Pengembangan

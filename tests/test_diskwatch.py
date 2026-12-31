@@ -30,6 +30,16 @@ class DiskWatchTests(unittest.TestCase):
         self.assertEqual(result["state"], "standby")
         self.assertFalse(result["warning"])
 
+    def test_warning_details(self):
+        data = {"smart_status": {"passed": True}, "ata_smart_attributes": {"table": [
+            {"name": "Example", "when_failed": "past", "value": 90, "thresh": 10}]}}
+        smart = collector.smart_summary(data, 32 | 64)
+        self.assertEqual(smart["exit_status"], 96)
+        self.assertEqual(len(smart["reasons"]), 3)
+        alert = server.alerts({"timestamp": 100, "disks": [{"path": "/dev/sdb", "smart": smart}]}, now=100)
+        self.assertIn("Log kesalahan", alert[0]["message"])
+        self.assertIn("Example", alert[0]["message"])
+
     def test_alerts(self):
         data = {"timestamp": 100, "disks": [{"path": "/dev/sdb", "smart": {"passed": False, "temperature_c": 60},
                 "mounts": [{"mount": "/mnt/test", "total_bytes": 100, "used_bytes": 95}]}]}

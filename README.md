@@ -26,7 +26,11 @@ sudo docker compose up -d --build
 
 Folder proyek boleh berada di lokasi lokal mana pun. Skrip instalasi memakai lokasi absolut folder tersebut untuk layanan systemd dan membuat `data/collector` serta `data/history` di dalamnya. Skrip memasang definisi layanan dan timer di `/etc/systemd/system`. Jika folder proyek dipindahkan, jalankan ulang skrip instalasi dari lokasi baru.
 
-Buka `http://127.0.0.1:8080` di server. Untuk melihat dari komputer lain, gunakan SSH port forwarding yang sudah tersedia, misalnya `ssh -L 8080:127.0.0.1:8080 user@server`, lalu buka alamat tersebut di komputer Anda. Dashboard tidak memiliki autentikasi bawaan. Port bawaan hanya terikat ke loopback host.
+Buka `http://127.0.0.1:8092` di server. Dari PC pada jaringan yang sama, buka `http://IP_SERVER:8092`, misalnya `http://192.168.1.50:8092` jika itu alamat server Anda. Port 8092 dipublikasikan pada semua antarmuka host. Dashboard tidak memiliki autentikasi bawaan, sehingga gunakan hanya pada jaringan tepercaya dan hindari akses dari internet.
+
+Jika tidak dapat dibuka dari PC, pastikan alamat IP server benar, PC dapat menjangkau server, dan container berjalan dengan `sudo docker compose ps`. Periksa juga apakah port 8092 dapat dijangkau dari jaringan PC.
+
+Setelah memperbarui kode, bangun ulang container dengan `sudo docker compose up -d --build`.
 
 ## Pengaturan
 

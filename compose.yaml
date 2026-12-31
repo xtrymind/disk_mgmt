@@ -2,7 +2,7 @@ services:
   diskwatch:
     build: .
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8092:8092"
     volumes:
       - ./data/collector:/collector:ro
       - ./data/history:/data
@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
     read_only: true
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/health', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3

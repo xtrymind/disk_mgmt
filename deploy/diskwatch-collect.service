@@ -1,0 +1,7 @@
+[Unit]
+Description=Collect DiskWatch host disk snapshot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/diskwatch/collector/collect.py
+TimeoutStartSec=10min
